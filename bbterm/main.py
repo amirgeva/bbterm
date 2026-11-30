@@ -7,7 +7,8 @@ import argh
 import threading
 from typing import Optional
 
-os.environ["QT_QPA_PLATFORM"] = "wayland"
+if sys.platform.startswith('linux') and os.environ.get('WAYLAND_DISPLAY'):
+    os.environ.setdefault("QT_QPA_PLATFORM", "wayland")
 
 from PyQt5.QtCore import QTimer, QSize, Qt
 from PyQt5.QtGui import QPaintEvent, QPainter, QResizeEvent, QKeyEvent
@@ -81,6 +82,9 @@ class MainWindow(QMainWindow):
         if self._protocol is not None:
             if self._protocol.process():
                 self._main_widget.update()
+            if getattr(self._io, 'closed', False):
+                self._read_timer.stop()
+                self.setWindowTitle(self.windowTitle() + ' (disconnected)')
 
     def resizeEvent(self, e: QResizeEvent) -> None:
         super().resizeEvent(e)
